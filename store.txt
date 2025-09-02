@@ -1,0 +1,428 @@
+do {
+        cout << "Options:" << endl;
+        cout << "1. New Customer" << endl;
+        cout << "2. Existing Customer" << endl;
+        cout << "3. Delete Customer" << endl;
+        cout << "4. Update Customer" << endl;
+        cout << "5. Add Customer" << endl;
+        cout << "6. See Fine" << endl;
+        cout << "7. Rent a Car" << endl;
+        cout << "8. View Available Cars" << endl;
+        cout << "9. View My Cars" << endl;
+        cout << "10. Check Fine" << endl;
+        cout << "0. Exit" << endl;
+        cout << "Enter option: ";
+        cin >> option;
+
+        switch (option) {
+            case 1: {
+                // New Customer
+                string name, password;
+                int id;
+                cout << "Enter name: ";
+                cin.ignore(); // Clear the newline left in the buffer
+                getline(cin, name);
+                cout << "Enter ID: ";
+                cin >> id;
+                cout << "Enter password: ";
+                cin >> password;
+                customerDB.addCustomer(Customer(name, id, "average"));
+                break;
+            }
+            case 2: {
+                // Existing Customer
+                int id;
+                string password;
+                cout << "Enter ID: ";
+                cin >> id;
+                cout << "Enter password: ";
+                cin >> password;
+                Customer* customer = customerDB.searchCustomer(id);
+                if (customer != nullptr) {
+                    // Perform operations for existing customer
+                    cout << "Welcome back, " << customer->name << "!" << endl;
+                } else {
+                    cout << "Customer not found. Please check your ID and password." << endl;
+                }
+                break;
+            }
+            case 3: {
+                // Delete Customer
+                int id;
+                cout << "Enter ID to delete: ";
+                cin >> id;
+                customerDB.deleteCustomer(id);
+                break;
+            }
+            case 4: {
+                // Update Customer
+                int id;
+                string newName, newRecord;
+                cout << "Enter ID to update: ";
+                cin >> id;
+                cout << "Enter new name: ";
+                cin.ignore(); // Clear the newline left in the buffer
+                getline(cin, newName);
+                cout << "Enter new record: ";
+                getline(cin, newRecord);
+                customerDB.updateCustomer(id, newName, newRecord);
+                break;
+            }
+            case 5: {
+                // Add Customer
+                string name, password, record;
+                int id;
+                cout << "Enter name: ";
+                cin.ignore(); // Clear the newline left in the buffer
+                getline(cin, name);
+                cout << "Enter ID: ";
+                cin >> id;
+                cout << "Enter password: ";
+                cin >> password;
+                cout << "Enter record: ";
+                cin.ignore(); // Clear the newline left in the buffer
+                getline(cin, record);
+                customerDB.addCustomer(Customer(name, id, record));
+                break;
+            }
+            // ...
+            case 6: {
+             // See Fine
+            int id;
+            cout << "Enter ID: ";
+            cin >> id;
+            Customer* customer = customerDB.searchCustomer(id);
+            if (customer != nullptr && !customer->carRented.empty()) {
+                cout << "Enter today's date (day month year): ";
+                int currentDay, currentMonth, currentYear;
+                cin >> currentDay >> currentMonth >> currentYear;
+                Date currentDate(currentDay, currentMonth, currentYear);
+                int fineDays = customer->rentalEndDate.calculateDifference(currentDate);
+                int fineAmount = fineDays * 100;
+                cout << "Fine for " << customer->name << ": Rs. " << fineAmount << endl;
+            } else {
+                cout << "Customer not found or no car rented." << endl;
+            }
+            break;
+            }
+// ...
+
+case 7: {
+    // Rent a Car
+    int id;
+    cout << "Enter ID: ";
+    cin >> id;
+    Customer* customer = customerDB.searchCustomer(id);
+    if (customer != nullptr) {
+        if (customer->record == "good" ) {
+            // Good record allows renting multiple cars
+            cout << "Renting a car..." << endl;
+            string model;
+            cout << "Enter the model of the car you want to rent: ";
+            cin >> model;
+
+            bool carFound = false;
+            for (size_t i = 0; i < carDB.cars.size(); ++i) {
+                if (carDB.cars[i].model == model && carDB.cars[i].isAvailable) {
+                    carFound = true;
+                    string renterName;
+                    cout << "Enter your name: ";
+                    cin >> renterName;
+
+                    int rentUntilDay, rentUntilMonth, rentUntilYear;
+                    cout << "Enter the rental end date (day month year): ";
+                    cin >> rentUntilDay >> rentUntilMonth >> rentUntilYear;
+                    Date rentUntilDate(rentUntilDay, rentUntilMonth, rentUntilYear);
+
+                    carDB.cars[i].rent(renterName, rentUntilDate);
+
+                    cout << "Car rented successfully!\n";
+                    carDB.saveDatabase();  // Save car database after renting
+                    customer->carRented = model;
+                    customer->rentalEndDate = rentUntilDate;
+
+                    // Save changes to the customer database file
+                    customerDB.saveToFile("customer_database.csv");
+
+                    carDB.saveDatabase();
+                    break;
+                }
+            }
+
+            if (!carFound) {
+                cout << "Car not available for rent or not found.\n";
+            }
+            // Add logic to select and rent a car from the available cars
+        } else if (customer->record == "average" && customer->carRented.empty()) {
+            // Average record allows renting 1 car
+            cout << "Renting a car..." << endl;
+            string model;
+            cout << "Enter the model of the car you want to rent: ";
+            cin >> model;
+
+            bool carFound = false;
+            for (size_t i = 0; i < carDB.cars.size(); ++i) {
+                if (carDB.cars[i].model == model && carDB.cars[i].isAvailable) {
+                    carFound = true;
+                    string renterName;
+                    cout << "Enter your name: ";
+                    cin >> renterName;
+
+                    int rentUntilDay, rentUntilMonth, rentUntilYear;
+                    cout << "Enter the rental end date (day month year): ";
+                    cin >> rentUntilDay >> rentUntilMonth >> rentUntilYear;
+                    Date rentUntilDate(rentUntilDay, rentUntilMonth, rentUntilYear);
+
+                    carDB.cars[i].rent(renterName, rentUntilDate);
+
+                    cout << "Car rented successfully!\n";
+                    carDB.saveDatabase();
+                    break;
+                }
+            }
+
+            if (!carFound) {
+                cout << "Car not available for rent or not found.\n";
+            }
+            
+        } else if (customer->record == "bad") {
+            // Bad record doesn't allow renting a car
+            cout << "Sorry, customers with a bad record are not allowed to rent a car." << endl;
+        } else {
+            // Customer already has a rented car
+            cout << "You already have a rented car. Return it before renting a new one." << endl;
+        }
+    } else {
+        cout << "Customer not found. Please check your ID." << endl;
+    }
+    break;
+}
+// ...
+
+            case 8: {
+                // View Available Cars
+                cout << "Available Cars:" << endl;
+                // Add logic to display details of available cars
+                carDB.printCarList();
+                break;
+            }
+            case 9: {
+                // View My Cars
+                int id;
+                cout << "Enter ID: ";
+                cin >> id;
+                Customer* customer = customerDB.searchCustomer(id);
+                if (customer != nullptr) {
+                    cout << "Cars rented by " << customer->name << ":" << endl;
+                    if (!customer->carRented.empty()) {
+                        carDB.searchCar(customer->carRented);
+                    } else {
+                        cout << "No cars rented by this customer." << endl;
+                     }
+                } else {
+                cout << "Customer not found. Please check your ID." << endl;
+                }
+                break;
+
+            }
+            case 10: {
+                // Check Fine
+                int id;
+                cout << "Enter ID: ";
+                cin >> id;
+                Customer* customer = customerDB.searchCustomer(id);
+                if (customer != nullptr && !customer->carRented.empty()) {
+                    cout << "Enter today's date (day month year): ";
+                    int todayDay, todayMonth, todayYear;
+                    cin >> todayDay >> todayMonth >> todayYear;
+                    Date currentDate(todayDay, todayMonth, todayYear);
+                    int fineDays = customer->rentalEndDate.calculateDifference(currentDate);
+                    int fineAmount = fineDays * 100;
+                    cout << "Fine for " << customer->name << ": Rs. " << fineAmount << endl;
+                } else {
+                    cout << "Customer not found or no car rented." << endl;
+                }
+                break;
+            }
+            case 0:
+                cout << "Exiting program." << endl;
+                break;
+            default:
+                cout << "Invalid option. Please try again." << endl;
+        }
+        }
+    while (option != 0);
+    // Save changes to the customer database file before exiting
+    customerDB.saveToFile("customer_database.csv");
+
+
+
+
+
+  do {
+    cout << "Options:" << endl;
+    cout << "1. New employee" << endl;
+    cout << "2. Existing employee" << endl;
+    cout << "3. Delete employee" << endl;
+    cout << "4. Update employee" << endl;
+    cout << "5. Add employee" << endl;
+    cout << "6. See Fine" << endl;
+    cout << "7. Rent a Car" << endl;
+    cout << "8. View Available Cars" << endl;
+    cout << "9. View My Cars" << endl;
+    cout << "10. Check Fine" << endl;
+    cout << "0. Exit" << endl;
+    cout << "Enter option: ";
+    cin >> option;
+
+    switch (option) {
+        case 1: {
+            // New Employee
+            string name, password;
+            int id;
+            cout << "Enter name: ";
+            cin.ignore(); // Clear the newline left in the buffer
+            getline(cin, name);
+            cout << "Enter ID: ";
+            cin >> id;
+            cout << "Enter password: ";
+            cin >> password;
+            employeeDB.addEmployee(Employee(name, id, "average"));
+            break;
+        }
+        case 2: {
+            // Existing Employee
+            int id;
+            string password;
+            cout << "Enter ID: ";
+            cin >> id;
+            cout << "Enter password: ";
+            cin >> password;
+            Employee* employee = employeeDB.searchEmployee(id);
+            if (employee != nullptr) {
+                // Perform operations for existing employee
+                cout << "Welcome back, " << employee->name << "!" << endl;
+            } else {
+                cout << "Employee not found. Please check your ID and password." << endl;
+            }
+            break;
+        }
+        case 3: {
+            // Delete employee
+            int id;
+            cout << "Enter ID to delete: ";
+            cin >> id;
+            employeeDB.deleteEmployee(id);
+            break;
+        }
+        case 4: {
+            // Update employee
+            int id;
+            string newName, newRecord;
+            cout << "Enter ID to update: ";
+            cin >> id;
+            cout << "Enter new name: ";
+            cin.ignore(); // Clear the newline left in the buffer
+            getline(cin, newName);
+            cout << "Enter new record: ";
+            getline(cin, newRecord);
+            employeeDB.updateEmployee(id, newName, newRecord);
+            break;
+        }
+        case 5: {
+            // Add employee
+            string name, password, record;
+            int id;
+            cout << "Enter name: ";
+            cin.ignore(); // Clear the newline left in the buffer
+            getline(cin, name);
+            cout << "Enter ID: ";
+            cin >> id;
+            cout << "Enter password: ";
+            cin >> password;
+            cout << "Enter record: ";
+            cin.ignore(); // Clear the newline left in the buffer
+            getline(cin, record);
+            employeeDB.addEmployee(Employee(name, id, record));
+            break;
+        }
+        // ...
+        case 6: {
+            // See Fine
+            int id;
+            cout << "Enter ID: ";
+            cin >> id;
+            Employee* employee = employeeDB.searchEmployee(id);
+            if (employee != nullptr && !employee->carRented.empty()) {
+                cout << "Enter today's date (day month year): ";
+                int currentDay, currentMonth, currentYear;
+                cin >> currentDay >> currentMonth >> currentYear;
+                Date currentDate(currentDay, currentMonth, currentYear);
+                int fineDays = employee->rentalEndDate.calculateDifference(currentDate);
+                int fineAmount = fineDays * 100;
+                cout << "Fine for " << employee->name << ": Rs. " << fineAmount << endl;
+            } else {
+                cout << "Employee not found or no car rented." << endl;
+            }
+            break;
+        }
+        // ...
+
+        case 7: {
+            // Rent a Car
+            int id;
+            cout << "Enter ID: ";
+            cin >> id;
+            Employee* employee = employeeDB.searchEmployee(id);
+            if (employee != nullptr) {
+                // Rest of the code for renting a car for an employee
+            } else {
+                cout << "Employee not found. Please check your ID." << endl;
+            }
+            break;
+        }
+        // ...
+
+        case 8: {
+            // View Available Cars
+            cout << "Available Cars:" << endl;
+            // Add logic to display details of available cars
+            carDB.printCarList();
+            break;
+        }
+        case 9: {
+            // View My Cars
+            int id;
+            cout << "Enter ID: ";
+            cin >> id;
+            Employee* employee = employeeDB.searchEmployee(id);
+            if (employee != nullptr) {
+                // Rest of the code for viewing cars rented by an employee
+            } else {
+                cout << "Employee not found. Please check your ID." << endl;
+            }
+            break;
+        }
+        case 10: {
+            // Check Fine
+            int id;
+            cout << "Enter ID: ";
+            cin >> id;
+            Employee* employee = employeeDB.searchEmployee(id);
+            if (employee != nullptr && !employee->carRented.empty()) {
+                // Rest of the code for checking fine for an employee
+            } else {
+                cout << "Employee not found or no car rented." << endl;
+            }
+            break;
+        }
+        case 0:
+            cout << "Exiting program." << endl;
+            break;
+        default:
+            cout << "Invalid option. Please try again." << endl;
+    }
+} while (option != 0);
+
+// Save changes to the employee database file before exiting
+employeeDB.saveToFile("employee_database.csv");
